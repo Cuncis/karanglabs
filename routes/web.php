@@ -12,6 +12,7 @@ use App\Http\Controllers\ClearToolHistoryController;
 use App\Http\Controllers\GenerateChangelogController;
 use App\Http\Controllers\GenerateDynamicToolController;
 use App\Http\Controllers\GenerateJobSeekerController;
+use App\Http\Controllers\GenerateLinkedInOutreachController;
 use App\Http\Controllers\GenerateMicroCopyController;
 use App\Http\Controllers\GeneratePlanController;
 use App\Http\Controllers\GenerateQuestionsController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\StudioController;
 use App\Http\Controllers\TerminalSnippetController;
 use App\Models\ToolHistory;
 use App\Models\User;
+use App\Services\LinkedInOutreachGenerator;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -232,6 +234,28 @@ Route::middleware('auth')->group(function () {
             return Inertia::render('JobSeeker', ['history' => $history]);
         })->name('jobseeker');
 
+        Route::get('/linkedin-outreach', function () {
+            $history = ToolHistory::where('user_id', auth()->id())
+                ->where('tool_slug', 'linkedin-outreach')
+                ->latest()
+                ->take(10)
+                ->get()
+                ->map(fn ($item) => [
+                    'id' => $item->id,
+                    'timestamp' => $item->created_at->toISOString(),
+                    'title' => ($item->inputs['company_name'] ?? null) ?: (($item->inputs['prospect_name'] ?? null) ?: Str::limit($item->inputs['website_content'] ?? '', 50)),
+                    'inputs' => $item->inputs,
+                    'outputs' => $item->outputs,
+                ]);
+
+            return Inertia::render('LinkedInOutreach', [
+                'history' => $history,
+                'defaultProfile' => LinkedInOutreachGenerator::DEFAULT_PROFILE,
+                'savedProfile' => auth()->user()->outreach_profile,
+                'strategies' => LinkedInOutreachGenerator::STRATEGIES,
+            ]);
+        })->name('linkedin-outreach');
+
         Route::get('/t/{slug}', function ($slug) {
             $tools = config('karangtools');
             if (! isset($tools[$slug])) {
@@ -320,6 +344,7 @@ Route::prefix('api')->middleware(['auth', 'subscribed'])->group(function () {
     Route::post('/generate-socializer', GenerateSocializerController::class);
     Route::post('/generate-job-seeker', GenerateJobSeekerController::class);
     Route::post('/shorten-hr-message', ShortenHrMessageController::class);
+    Route::post('/generate-linkedin-outreach', GenerateLinkedInOutreachController::class)->name('linkedin-outreach.generate');
     Route::post('/tools/{slug}/generate', GenerateDynamicToolController::class);
 });
 

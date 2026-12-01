@@ -35,7 +35,7 @@ class AnthropicClient
                 'anthropic-version' => '2023-06-01',
                 'content-type' => 'application/json',
                 'anthropic-beta' => 'max-tokens-3-5-sonnet-2024-07-15',
-            ])->connectTimeout(15)->timeout(180)->retry(2, 3000, fn ($exception) => $exception instanceof ConnectionException)
+            ])->connectTimeout(15)->timeout(180)->retry(2, 3000, fn ($exception) => $exception instanceof ConnectionException, throw: false)
                 ->post('https://api.anthropic.com/v1/messages', [
                     'model' => $model,
                     'max_tokens' => $maxTokens,
