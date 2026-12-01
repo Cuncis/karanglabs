@@ -32,6 +32,12 @@ class LinkedInOutreachGenerator
         'portfolio' => 'https://karangreksa.site',
     ];
 
+    /**
+     * With "Let AI Decide", the initial message always closes with a no-pressure
+     * free homepage redesign offer, whatever strategy the AI picks.
+     */
+    public const FREE_HOMEPAGE_CLOSING_RULE = 'REQUIRED CLOSING FOR "initial_message": Whatever strategy you choose, end the initial message with a short, casual offer of a free homepage redesign concept so they can see what I can do first. Make clear it is free, no strings attached, and no pressure. Reword it naturally each time, for example: "If you\'d like to see what I can do first, I\'m happy to put together a free homepage redesign concept for you. No strings attached, no pressure." If the chosen strategy is already free_homepage_redesign, offer it only once. The initial message may run up to 140 words to fit this.';
+
     private const PROMPT_PATH = 'linkedin-outreach/generate.v1.txt';
 
     private const REQUIRED_KEYS = ['analysis', 'strategy', 'initial_message', 'follow_up_1', 'follow_up_2', 'follow_up_3', 'opening_lines'];
@@ -99,7 +105,9 @@ class LinkedInOutreachGenerator
             ."Experience with: {$profile['specialties']}\n"
             ."Portfolio: {$profile['portfolio']}\n\n"
             ."=== OUTREACH STRATEGY ===\n"
-            .$strategyKey.' ('.(self::STRATEGIES[$strategyKey] ?? 'Let AI Decide').")\n\n"
+            .$strategyKey.' ('.(self::STRATEGIES[$strategyKey] ?? 'Let AI Decide').")\n"
+            .($strategyKey === 'let_ai_decide' ? self::FREE_HOMEPAGE_CLOSING_RULE."\n" : '')
+            ."\n"
             ."=== PROSPECT DETAILS ===\n"
             .($prospectLines !== '' ? $prospectLines : 'None provided.')."\n\n"
             ."=== WEBSITE CONTENT (copied from the prospect's site) ===\n"

@@ -138,6 +138,39 @@ class LinkedInOutreachTest extends TestCase
             && str_contains($request['system'], 'LinkedIn'));
     }
 
+    public function test_let_ai_decide_requires_free_homepage_closing_offer(): void
+    {
+        $user = $this->subscribedUser();
+        $this->fakeAnthropic($this->fullOutputs());
+
+        $this->actingAs($user)->postJson(route('linkedin-outreach.generate'), $this->validPayload())->assertOk();
+
+        Http::assertSent(fn (HttpRequest $request) => str_contains($request['messages'][0]['content'], LinkedInOutreachGenerator::FREE_HOMEPAGE_CLOSING_RULE));
+    }
+
+    public function test_free_homepage_closing_offer_also_applies_when_regenerating_initial_message(): void
+    {
+        $user = $this->subscribedUser();
+        $this->fakeAnthropic(['initial_message' => 'New message.']);
+
+        $this->actingAs($user)->postJson(route('linkedin-outreach.generate'), $this->validPayload([
+            'section' => 'initial_message',
+            'current_results' => $this->fullOutputs(),
+        ]))->assertOk();
+
+        Http::assertSent(fn (HttpRequest $request) => str_contains($request['messages'][0]['content'], LinkedInOutreachGenerator::FREE_HOMEPAGE_CLOSING_RULE));
+    }
+
+    public function test_specific_strategy_does_not_force_free_homepage_closing_offer(): void
+    {
+        $user = $this->subscribedUser();
+        $this->fakeAnthropic($this->fullOutputs());
+
+        $this->actingAs($user)->postJson(route('linkedin-outreach.generate'), $this->validPayload(['strategy' => 'ai_automation']))->assertOk();
+
+        Http::assertSent(fn (HttpRequest $request) => ! str_contains($request['messages'][0]['content'], 'REQUIRED CLOSING'));
+    }
+
     public function test_history_and_saved_profile_are_shown_on_page(): void
     {
         $user = $this->subscribedUser();
