@@ -34,9 +34,10 @@ class LinkedInOutreachGenerator
 
     /**
      * With "Let AI Decide", the initial message always closes with a no-pressure
-     * free homepage redesign offer, whatever strategy the AI picks.
+     * offer of free sample work related to the prospect's website, whatever
+     * strategy the AI picks.
      */
-    public const FREE_HOMEPAGE_CLOSING_RULE = 'REQUIRED CLOSING FOR "initial_message": Whatever strategy you choose, end the initial message with a short, casual offer of a free homepage redesign concept so they can see what I can do first. Make clear it is free, no strings attached, and no pressure. Reword it naturally each time, for example: "If you\'d like to see what I can do first, I\'m happy to put together a free homepage redesign concept for you. No strings attached, no pressure." If the chosen strategy is already free_homepage_redesign, offer it only once. The initial message may run up to 140 words to fit this.';
+    public const FREE_SAMPLE_CLOSING_RULE = 'REQUIRED CLOSING FOR "initial_message": Whatever strategy you choose, end the initial message with a short, casual offer to do a small piece of free sample work first, so they can see what I can do. Pick the sample that fits this prospect best based on their website content, for example: a homepage redesign concept, a landing page for one of their services, a small feature or prototype, a quick integration or automation idea, or a fix for something their site could do better. Mention one specific idea, or say something like "a homepage concept or something else on the site". Make clear it is free, no strings attached, no cost, and no pressure. Reword it naturally each time, for example: "If you\'d like to see what I can do first, I\'m happy to put something together for free, like a new homepage concept or a small feature for the site. No cost, no pressure." Never criticize their current site when suggesting it. If the chosen strategy is free_homepage_redesign, offer it only once. The initial message may run up to 140 words to fit this.';
 
     private const PROMPT_PATH = 'linkedin-outreach/generate.v1.txt';
 
@@ -106,7 +107,7 @@ class LinkedInOutreachGenerator
             ."Portfolio: {$profile['portfolio']}\n\n"
             ."=== OUTREACH STRATEGY ===\n"
             .$strategyKey.' ('.(self::STRATEGIES[$strategyKey] ?? 'Let AI Decide').")\n"
-            .($strategyKey === 'let_ai_decide' ? self::FREE_HOMEPAGE_CLOSING_RULE."\n" : '')
+            .($strategyKey === 'let_ai_decide' ? self::FREE_SAMPLE_CLOSING_RULE."\n" : '')
             ."\n"
             ."=== PROSPECT DETAILS ===\n"
             .($prospectLines !== '' ? $prospectLines : 'None provided.')."\n\n"
