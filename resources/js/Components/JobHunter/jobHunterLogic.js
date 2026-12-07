@@ -253,6 +253,7 @@ export function analyze(job, profile, shield) {
 
 /* ---------------- Quick Copy ---------------- */
 export function drawerFields(p) {
+    // Same order and group names as the sections on the My Profile & Answers tab.
     const b = p.basic;
     const f = [];
     const add = (group, key, label, value) => {
@@ -269,18 +270,12 @@ export function drawerFields(p) {
     add('Basic info', 'email', 'Email', b.email);
     add('Basic info', 'phone', 'Phone', b.phone);
     add('Basic info', 'city', 'City', b.city);
-    add('Links', 'linkedin', 'LinkedIn', b.linkedin);
-    add('Links', 'portfolio', 'Portfolio / GitHub', b.portfolio);
-    add('Application answers', 'cur', 'Current salary', p.ats.currentSalary);
-    add('Application answers', 'exp', 'Expected salary', p.ats.expectedSalary);
-    add('Application answers', 'notice', 'Notice period', p.ats.notice);
-    add('Application answers', 'auth', 'Right to work', p.ats.workAuth);
-    add('Application answers', 'why', 'Why I want to work here', p.ats.why);
-    (p.custom || []).forEach((c) => add('Custom fields', c.id, c.label.trim() || 'Untitled field', c.value));
+    add('Basic info', 'linkedin', 'LinkedIn URL', b.linkedin);
+    add('Basic info', 'portfolio', 'Portfolio / GitHub URL', b.portfolio);
     add('About you & skills', 'summary', 'Summary about me', p.summary);
     add('About you & skills', 'skills', 'Skills (comma-separated)', p.skills.join(', '));
     p.work.forEach((w) => {
-        const g = `Work: ${w.company || w.role || 'Job'}`;
+        const g = `Work experience: ${w.company || w.role || 'Job'}`;
         add(g, w.id + 't', 'Job title', w.role);
         add(g, w.id + 'c', 'Company', w.company);
         add(g, w.id + 'd', 'Dates', [w.start, w.end].filter(Boolean).join(' to '));
@@ -291,6 +286,12 @@ export function drawerFields(p) {
         add('Education', e.id + 'g', 'Degree', e.degree);
         add('Education', e.id + 'y', 'Years', [e.start, e.end].filter(Boolean).join(' to '));
     });
+    add('Common application questions', 'cur', 'Current salary', p.ats.currentSalary);
+    add('Common application questions', 'exp', 'Expected salary', p.ats.expectedSalary);
+    add('Common application questions', 'notice', 'Notice period', p.ats.notice);
+    add('Common application questions', 'auth', 'Right to work', p.ats.workAuth);
+    add('Common application questions', 'why', 'Why I want to work here', p.ats.why);
+    (p.custom || []).forEach((c) => add('Custom fields', c.id, c.label.trim() || 'Untitled field', c.value));
     return f;
 }
 
