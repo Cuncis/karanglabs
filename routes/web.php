@@ -19,6 +19,7 @@ use App\Http\Controllers\GenerateQuestionsController;
 use App\Http\Controllers\GenerateSocializerController;
 use App\Http\Controllers\GenerateStudioBriefController;
 use App\Http\Controllers\GenerateWhispererController;
+use App\Http\Controllers\JobHunterController;
 use App\Http\Controllers\LeadFinderCompanyController;
 use App\Http\Controllers\LeadFinderController;
 use App\Http\Controllers\LeadFinderSegmentController;
@@ -132,6 +133,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/case-converter', function () {
         return Inertia::render('CaseConverter');
     })->name('case-converter');
+
+    Route::get('/job-hunter', [JobHunterController::class, 'index'])->name('job-hunter');
 
     // Everything below calls Claude per generation, so it's metered behind an
     // active AI Tools subscription (either tier). Admins always pass through.
@@ -372,6 +375,7 @@ Route::prefix('api')->middleware('auth')->group(function () {
     });
 
     Route::delete('/tool-history/{slug}', ClearToolHistoryController::class);
+    Route::put('/job-hunter', [JobHunterController::class, 'update'])->name('job-hunter.update');
 });
 
 require __DIR__.'/auth.php';

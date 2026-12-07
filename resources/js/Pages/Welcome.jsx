@@ -98,6 +98,15 @@ export default function Welcome({ auth, laravelVersion, phpVersion, dynamicTools
             icon: `<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10" /></svg>`
         },
         {
+            title: 'Job Hunter',
+            description: 'Build safe Google searches that find jobs on real company career pages, hide scam-prone sites, score how well each job fits you, and copy your saved answers into any application form in one click.',
+            color: 'emerald',
+            category: 'Career & Professional',
+            href: route('job-hunter'),
+            needsApiToken: false,
+            icon: `<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 10l2 2 4-4" /></svg>`
+        },
+        {
             title: 'Job Finder Pro',
             description: 'Turn your messy background details into a perfect, human-sounding resume and a compelling email for HR to help you land your dream job.',
             color: 'blue',
