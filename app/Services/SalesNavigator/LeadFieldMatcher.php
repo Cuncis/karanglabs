@@ -62,7 +62,7 @@ class LeadFieldMatcher
                             .$escaped
                             .($after === '' ? '' : self::escapeLike($after).'%');
 
-                        $q->orWhereRaw("{$field} LIKE ? ESCAPE '\\'", [$pattern]);
+                        $q->orWhereRaw("{$field} LIKE ? ESCAPE '!'", [$pattern]);
                     }
                 }
             }),
@@ -75,11 +75,16 @@ class LeadFieldMatcher
      */
     private static function whereLike(Builder $query, string $field, string $pattern): Builder
     {
-        return $query->whereRaw("{$field} LIKE ? ESCAPE '\\'", [$pattern]);
+        return $query->whereRaw("{$field} LIKE ? ESCAPE '!'", [$pattern]);
     }
 
+    /**
+     * Escape LIKE wildcards with "!" rather than a backslash: a backslash is
+     * itself an escape character inside MySQL string literals, so
+     * ESCAPE '\' is a syntax error there (but fine on SQLite).
+     */
     private static function escapeLike(string $value): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 }
