@@ -376,4 +376,156 @@ HTML;
 
         $this->assertNotNull($lead->fresh());
     }
+
+    private function seedAsiaLeads(): void
+    {
+        SalesNavigatorLead::factory()->create(['name' => 'Asha Rao', 'location' => 'Mumbai, Maharashtra, India']);
+        SalesNavigatorLead::factory()->create(['name' => 'Ravi Kumar', 'location' => 'India']);
+        SalesNavigatorLead::factory()->create(['name' => 'Chris Indiana', 'location' => 'Indianapolis, Indiana, United States']);
+        SalesNavigatorLead::factory()->create(['name' => 'Budi Santoso', 'location' => 'Jakarta, Indonesia']);
+        SalesNavigatorLead::factory()->create(['name' => 'Mei Tan', 'location' => 'Singapore']);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function listedNames(array $query): array
+    {
+        $names = [];
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.sales-navigator-leads', $query))
+            ->assertOk()
+            ->assertInertia(function (AssertableInertia $page) use (&$names) {
+                $names = collect($page->toArray()['props']['leads']['data'])->pluck('name')->sort()->values()->all();
+            });
+
+        return $names;
+    }
+
+    public function test_whole_word_location_match_skips_indiana_but_contains_does_not(): void
+    {
+        $this->seedAsiaLeads();
+
+        $word = $this->listedNames(['match_field' => 'location', 'match_mode' => 'word', 'match_value' => 'India']);
+        $contains = $this->listedNames(['match_field' => 'location', 'match_mode' => 'contains', 'match_value' => 'India']);
+
+        $this->assertSame(['Asha Rao', 'Ravi Kumar'], $word);
+        $this->assertSame(['Asha Rao', 'Chris Indiana', 'Ravi Kumar'], $contains);
+    }
+
+    public function test_exact_and_starts_with_match_modes_work_on_location(): void
+    {
+        $this->seedAsiaLeads();
+
+        $this->assertSame(['Ravi Kumar'], $this->listedNames(['match_field' => 'location', 'match_mode' => 'exact', 'match_value' => 'india']));
+        $this->assertSame(['Budi Santoso'], $this->listedNames(['match_field' => 'location', 'match_mode' => 'starts_with', 'match_value' => 'Jakarta']));
+    }
+
+    public function test_name_matching_and_like_wildcards_are_treated_literally(): void
+    {
+        $this->seedAsiaLeads();
+
+        $this->assertSame(['Mei Tan'], $this->listedNames(['match_field' => 'name', 'match_mode' => 'word', 'match_value' => 'Tan']));
+        $this->assertSame([], $this->listedNames(['match_field' => 'name', 'match_mode' => 'contains', 'match_value' => '%']));
+    }
+
+    public function test_bulk_destroy_removes_only_leads_matching_the_hq_bucket_and_word(): void
+    {
+        $this->seedAsiaLeads();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('admin.sales-navigator-leads.bulk-destroy'), [
+                'headquarters' => 'apac',
+                'match_field' => 'location',
+                'match_mode' => 'word',
+                'match_value' => 'India',
+                'expected_total' => 2,
+            ])
+            ->assertSessionHas('success', 'Removed 2 leads.');
+
+        $this->assertSame(['Budi Santoso', 'Chris Indiana', 'Mei Tan'], SalesNavigatorLead::orderBy('name')->pluck('name')->all());
+    }
+
+    public function test_bulk_destroy_refuses_without_any_filter_or_ids(): void
+    {
+        $this->seedAsiaLeads();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.sales-navigator-leads.bulk-destroy'), ['expected_total' => 5])
+            ->assertSessionHas('error');
+
+        $this->assertSame(5, SalesNavigatorLead::count());
+    }
+
+    public function test_bulk_destroy_refuses_when_the_matches_changed_since_the_preview(): void
+    {
+        $this->seedAsiaLeads();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.sales-navigator-leads.bulk-destroy'), [
+                'match_field' => 'location',
+                'match_mode' => 'word',
+                'match_value' => 'India',
+                'expected_total' => 1,
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertSame(5, SalesNavigatorLead::count());
+    }
+
+    public function test_bulk_destroy_can_remove_just_the_ticked_rows(): void
+    {
+        $this->seedAsiaLeads();
+        $ids = SalesNavigatorLead::whereIn('name', ['Asha Rao', 'Mei Tan'])->pluck('id')->all();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.sales-navigator-leads.bulk-destroy'), ['ids' => $ids])
+            ->assertSessionHas('success', 'Removed 2 leads.');
+
+        $this->assertSame(3, SalesNavigatorLead::count());
+        $this->assertDatabaseMissing('sales_navigator_leads', ['name' => 'Asha Rao']);
+    }
+
+    public function test_bulk_update_changes_status_and_stamps_only_rows_that_changed(): void
+    {
+        $this->seedAsiaLeads();
+        $already = SalesNavigatorLead::where('name', 'Ravi Kumar')->first();
+        $already->update(['status' => SalesNavigatorLead::STATUS_REPLIED]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->patch(route('admin.sales-navigator-leads.bulk-update'), [
+                'match_field' => 'location',
+                'match_mode' => 'word',
+                'match_value' => 'India',
+                'expected_total' => 2,
+                'new_status' => SalesNavigatorLead::STATUS_REPLIED,
+            ])
+            ->assertSessionHas('success', 'Updated 1 lead.');
+
+        $this->assertNotNull(SalesNavigatorLead::where('name', 'Asha Rao')->first()->last_contacted_at);
+        $this->assertSame('replied', SalesNavigatorLead::where('name', 'Asha Rao')->first()->status);
+        $this->assertNull($already->fresh()->last_contacted_at);
+        $this->assertSame('not_contacted', SalesNavigatorLead::where('name', 'Mei Tan')->first()->status);
+    }
+
+    public function test_bulk_update_rejects_an_unknown_status(): void
+    {
+        $this->seedAsiaLeads();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->patch(route('admin.sales-navigator-leads.bulk-update'), ['ids' => [1], 'new_status' => 'bogus'])
+            ->assertSessionHasErrors('new_status');
+    }
+
+    public function test_a_non_admin_cannot_use_the_bulk_routes(): void
+    {
+        $this->seedAsiaLeads();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('admin.sales-navigator-leads.bulk-destroy'), ['ids' => [1]])->assertForbidden();
+        $this->actingAs($user)->patch(route('admin.sales-navigator-leads.bulk-update'), ['ids' => [1], 'new_status' => 'replied'])->assertForbidden();
+
+        $this->assertSame(5, SalesNavigatorLead::count());
+    }
 }

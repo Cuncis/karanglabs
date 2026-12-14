@@ -331,6 +331,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/engine-requests/{engineRequest}', [EngineRequestController::class, 'destroy'])->name('admin.engine-requests.destroy');
         Route::get('/sales-navigator-leads', [SalesNavigatorLeadController::class, 'index'])->name('admin.sales-navigator-leads');
         Route::post('/sales-navigator-leads/import', [SalesNavigatorLeadController::class, 'import'])->name('admin.sales-navigator-leads.import');
+        Route::patch('/sales-navigator-leads/bulk-update', [SalesNavigatorLeadController::class, 'bulkUpdate'])->name('admin.sales-navigator-leads.bulk-update');
+        Route::post('/sales-navigator-leads/bulk-destroy', [SalesNavigatorLeadController::class, 'bulkDestroy'])->name('admin.sales-navigator-leads.bulk-destroy');
         Route::patch('/sales-navigator-leads/{salesNavigatorLead}', [SalesNavigatorLeadController::class, 'update'])->name('admin.sales-navigator-leads.update');
         Route::delete('/sales-navigator-leads/{salesNavigatorLead}', [SalesNavigatorLeadController::class, 'destroy'])->name('admin.sales-navigator-leads.destroy');
         Route::get('/whitelabel/download', WhitelabelController::class)->name('admin.whitelabel.download');

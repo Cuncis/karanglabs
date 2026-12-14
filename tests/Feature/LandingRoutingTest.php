@@ -55,13 +55,13 @@ class LandingRoutingTest extends TestCase
         ])->assertRedirect(route('studio.index'));
     }
 
-    public function test_login_redirects_an_admin_to_the_tools_directory(): void
+    public function test_login_redirects_an_admin_to_the_admin_dashboard(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->post(route('login'), [
             'email' => $admin->email,
             'password' => 'password',
-        ])->assertRedirect(route('home'));
+        ])->assertRedirect(route('admin.traffic'));
     }
 }

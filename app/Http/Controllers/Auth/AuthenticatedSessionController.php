@@ -33,10 +33,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        // Admins go straight to the internal tools directory; everyone else
-        // lands on the Studio.
+        // Admins go straight to the admin dashboard; everyone else lands on
+        // the Studio.
         if ($request->user()->isAdmin()) {
-            return redirect()->route('home');
+            return redirect()->route('admin.traffic');
         }
 
         return redirect()->route('studio.index');
